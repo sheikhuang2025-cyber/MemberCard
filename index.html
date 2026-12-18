@@ -1,0 +1,1690 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="耶誕記憶翻牌遊戲：三種難度各有不同的耶誕音樂，支援螢幕報讀、鍵盤操作與語音播報的視障友善設計。" />
+    <link rel="icon" href="data:," />
+    <title>耶誕記憶翻牌遊戲</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Baloo+2:wght@600;800&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet" />
+    <style>
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      :root {
+        --bg: #eef4ea;
+        --bg2: #d7e8d2;
+        --panel: #fffdf6;
+        --ink: #173d2c;
+        --muted: #4c6855;
+        --red: #b3232a;
+        --red-deep: #84141f;
+        --pine: #1c5c40;
+        --pine-deep: #123f2c;
+        --gold: #d99a26;
+        --gold-soft: #f4c95d;
+        --num: #b3232a;
+        --card-face: #ffffff;
+        --card-edge: #cfe0cf;
+        --chip: #fffdf6;
+        --chip-border: #b9d2b8;
+        --matched: #fdf0cd;
+        --matched-edge: #d99a26;
+        --shadow: rgba(18, 63, 44, .18);
+        --overlay: rgba(10, 40, 28, .58);
+        --board-bg: rgba(255, 253, 246, .65);
+        --focus: #b3232a;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #081f16;
+          --bg2: #0d3122;
+          --panel: #103325;
+          --ink: #f2f6ec;
+          --muted: #b7d0ba;
+          --red: #c92a32;
+          --red-deep: #8f1620;
+          --pine: #1f6b4a;
+          --pine-deep: #14452f;
+          --gold: #e8b04b;
+          --gold-soft: #f4c95d;
+          --num: #f4c95d;
+          --card-face: #173d2c;
+          --card-edge: #2a5a42;
+          --chip: #103325;
+          --chip-border: #2a5a42;
+          --matched: #5a4314;
+          --matched-edge: #e8b04b;
+          --shadow: rgba(0, 0, 0, .45);
+          --overlay: rgba(0, 0, 0, .68);
+          --board-bg: rgba(16, 51, 37, .55);
+          --focus: #f4c95d;
+        }
+      }
+      /* 高對比模式（低視能友善）：不論系統深淺色，一律黑白黃高對比 */
+      body.contrast {
+        --bg: #ffffff;
+        --bg2: #ffffff;
+        --panel: #ffffff;
+        --ink: #000000;
+        --muted: #1a1a1a;
+        --red: #8f0000;
+        --red-deep: #6b0000;
+        --pine: #004d26;
+        --pine-deep: #003318;
+        --gold: #7a5200;
+        --gold-soft: #ffe600;
+        --num: #8f0000;
+        --card-face: #ffffff;
+        --card-edge: #000000;
+        --chip: #ffffff;
+        --chip-border: #000000;
+        --matched: #ffe600;
+        --matched-edge: #000000;
+        --shadow: rgba(0, 0, 0, .35);
+        --overlay: rgba(0, 0, 0, .75);
+        --board-bg: #ffffff;
+        --focus: #0000cc;
+      }
+      body.contrast .bulb { animation: none; opacity: 1; box-shadow: none !important; }
+      body.contrast .face.back { border-color: #000; }
+      body.contrast .board-zone { border-color: #000; border-style: solid; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Noto Sans TC", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(560px 380px at 110% -60px, var(--bg2) 0%, transparent 70%),
+          radial-gradient(480px 360px at -120px 108%, var(--bg2) 0%, transparent 70%),
+          var(--bg);
+        min-height: 100dvh;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        overflow-x: hidden;
+      }
+      .sr-only {
+        position: absolute !important;
+        width: 1px; height: 1px;
+        padding: 0; margin: -1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .skip-link {
+        position: fixed;
+        top: -80px;
+        left: 12px;
+        z-index: 60;
+        background: var(--panel);
+        color: var(--ink);
+        border: 2px solid var(--focus);
+        border-radius: 12px;
+        padding: 12px 18px;
+        font-weight: 900;
+        text-decoration: none;
+        transition: top .15s ease;
+      }
+      .skip-link:focus { top: 12px; }
+      button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
+      #snow {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 5;
+      }
+      .wrap {
+        position: relative;
+        z-index: 1;
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 6px 16px 40px;
+      }
+      body.large .wrap { max-width: 780px; }
+      /* ---- string lights ---- */
+      .lights {
+        position: relative;
+        height: 48px;
+        margin: 0 -6px 2px;
+      }
+      .lights svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .lights .wire {
+        fill: none;
+        stroke: var(--pine-deep);
+        stroke-width: 2;
+        opacity: .75;
+      }
+      .bulb {
+        position: absolute;
+        width: 11px;
+        height: 15px;
+        margin-left: -5.5px;
+        border-radius: 50% 50% 50% 50% / 42% 42% 58% 58%;
+        animation: twinkle 1.6s ease-in-out infinite alternate;
+      }
+      .bulb::before {
+        content: "";
+        position: absolute;
+        top: -5px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 6px;
+        height: 6px;
+        border-radius: 2px;
+        background: #2e4a3a;
+      }
+      @keyframes twinkle {
+        from { opacity: .45; filter: brightness(.8); }
+        to { opacity: 1; filter: brightness(1.25); }
+      }
+      /* ---- intro ---- */
+      .intro { margin-bottom: 12px; }
+      .greeting {
+        font-family: "Mountains of Christmas", "Noto Sans TC", cursive;
+        font-size: 26px;
+        font-weight: 700;
+        color: var(--red);
+        letter-spacing: .04em;
+        line-height: 1;
+        margin: 0 0 2px;
+      }
+      @media (prefers-color-scheme: dark) {
+        .greeting { color: var(--gold-soft); }
+      }
+      body.contrast .greeting { color: var(--red); }
+      .intro h1 {
+        margin: 0;
+        font-size: clamp(26px, 6vw, 36px);
+        font-weight: 900;
+        letter-spacing: .02em;
+        line-height: 1.15;
+      }
+      .intro p.lead {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.55;
+      }
+      /* ---- 無障礙工具列 ---- */
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: stretch;
+        margin-bottom: 8px;
+      }
+      .tool-btn {
+        flex: 1 1 auto;
+        border: 1.5px solid var(--chip-border);
+        background: var(--chip);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 9px 13px;
+        font: inherit;
+        font-size: 14.5px;
+        font-weight: 700;
+        cursor: pointer;
+        min-height: 44px;
+        white-space: nowrap;
+        transition: background .15s ease, color .15s ease;
+      }
+      .tool-btn[aria-pressed="true"] {
+        background: var(--pine);
+        border-color: var(--pine-deep);
+        color: #fff;
+      }
+      body.contrast .tool-btn[aria-pressed="true"] { background: #000; color: #ffe600; border-color: #000; }
+      .vol {
+        flex: 1 1 170px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 1.5px solid var(--chip-border);
+        background: var(--chip);
+        border-radius: 999px;
+        padding: 6px 16px;
+        min-height: 44px;
+      }
+      .vol label { font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+      .vol input[type="range"] {
+        flex: 1;
+        min-width: 70px;
+        height: 32px;
+        accent-color: var(--red);
+        cursor: pointer;
+      }
+      .music-line {
+        margin: 0 2px 12px;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.5;
+      }
+      .music-line strong { color: var(--ink); }
+      .help {
+        background: var(--panel);
+        border: 1.5px solid var(--chip-border);
+        border-radius: 16px;
+        padding: 2px 16px;
+        margin-bottom: 14px;
+        box-shadow: 0 4px 14px var(--shadow);
+      }
+      .help summary {
+        cursor: pointer;
+        font-weight: 900;
+        font-size: 15.5px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        list-style-position: inside;
+      }
+      .help ul { margin: 2px 0 14px; padding-left: 22px; line-height: 1.75; font-size: 15px; color: var(--ink); }
+      .help li::marker { color: var(--red); }
+      /* ---- controls ---- */
+      .controls {
+        display: grid;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .seg {
+        display: flex;
+        background: var(--panel);
+        border: 1.5px solid var(--chip-border);
+        border-radius: 16px;
+        padding: 4px;
+        gap: 4px;
+        box-shadow: 0 4px 14px var(--shadow);
+      }
+      .seg button {
+        flex: 1;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-weight: 700;
+        font-size: 15px;
+        border-radius: 12px;
+        padding: 9px 2px;
+        cursor: pointer;
+        min-height: 48px;
+        transition: background .18s ease, color .18s ease;
+        white-space: nowrap;
+      }
+      .seg button small {
+        display: block;
+        font-size: 11.5px;
+        font-weight: 500;
+        opacity: .9;
+        margin-top: 1px;
+      }
+      #themeSeg button { font-size: 14px; }
+      .seg button[aria-pressed="true"] {
+        background: linear-gradient(160deg, var(--red) 0%, var(--red-deep) 100%);
+        color: #fff;
+        box-shadow: inset 0 0 0 1.5px rgba(244, 201, 93, .55);
+      }
+      body.contrast .seg button[aria-pressed="true"] { background: #000; color: #ffe600; box-shadow: none; }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .stat {
+        background: var(--panel);
+        border: 1.5px solid var(--chip-border);
+        border-radius: 16px;
+        padding: 8px 4px 7px;
+        text-align: center;
+        box-shadow: 0 4px 14px var(--shadow);
+      }
+      .stat .num {
+        font-family: "Baloo 2", "Noto Sans TC", sans-serif;
+        font-size: 24px;
+        font-weight: 800;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+        color: var(--num);
+      }
+      .stat .lbl {
+        font-size: 12.5px;
+        color: var(--muted);
+        font-weight: 700;
+        letter-spacing: .08em;
+      }
+      .board-zone {
+        position: relative;
+        background: var(--board-bg);
+        border: 2px dashed rgba(217, 154, 38, .55);
+        border-radius: 24px;
+        padding: 14px;
+      }
+      .board {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: repeat(var(--cols, 4), 1fr);
+      }
+      .card {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        padding: 0;
+        cursor: pointer;
+        aspect-ratio: 3 / 4;
+        perspective: 700px;
+        font: inherit;
+        min-height: 48px;
+        border-radius: 16px;
+      }
+      .card:focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; }
+      .card-inner {
+        position: relative;
+        display: block;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        transition: transform .45s cubic-bezier(.34, 1.3, .5, 1);
+      }
+      .card.flipped .card-inner { transform: rotateY(180deg); }
+      .face {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        border-radius: 16px;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        overflow: hidden;
+      }
+      .face.back {
+        background:
+          radial-gradient(circle at 16% 14%, rgba(255,255,255,.5) 0 2.5px, transparent 3.5px),
+          radial-gradient(circle at 84% 20%, rgba(255,255,255,.45) 0 2px, transparent 3px),
+          radial-gradient(circle at 70% 88%, rgba(255,255,255,.5) 0 2.5px, transparent 3.5px),
+          radial-gradient(circle at 24% 82%, rgba(255,255,255,.4) 0 2px, transparent 3px),
+          radial-gradient(circle at 90% 58%, rgba(255,255,255,.35) 0 1.8px, transparent 2.8px),
+          radial-gradient(circle at 8% 48%, rgba(255,255,255,.35) 0 1.8px, transparent 2.8px),
+          radial-gradient(circle at 50% 6%, rgba(255,255,255,.4) 0 2px, transparent 3px),
+          linear-gradient(160deg, var(--red) 0%, var(--red-deep) 100%);
+        border: 2px solid rgba(244, 201, 93, .75);
+        box-shadow: 0 6px 14px var(--shadow), inset 0 0 0 4px rgba(255,255,255,.1);
+        color: #fff;
+      }
+      .face.back .cup { width: 52%; max-width: 62px; height: auto; display: block; }
+      .face.front {
+        background: var(--card-face);
+        border: 2px solid var(--card-edge);
+        box-shadow: 0 6px 14px var(--shadow);
+        transform: rotateY(180deg);
+        padding: 4px;
+      }
+      .face.front .emoji {
+        font-size: clamp(30px, 9vw, 52px);
+        line-height: 1.15;
+      }
+      .face.front .name {
+        font-size: clamp(11px, 3vw, 14px);
+        font-weight: 700;
+        color: var(--muted);
+        letter-spacing: .04em;
+        white-space: nowrap;
+      }
+      .card.matched { cursor: default; }
+      .card.matched .face.front {
+        background: var(--matched);
+        border-color: var(--matched-edge);
+        box-shadow: 0 6px 16px rgba(217, 154, 38, .45);
+      }
+      body.contrast .card.matched .face.front { box-shadow: none; border-width: 3px; }
+      .card.matched .card-inner { animation: pop .45s ease; }
+      @keyframes pop {
+        0% { transform: rotateY(180deg) scale(1); }
+        40% { transform: rotateY(180deg) scale(1.1); }
+        100% { transform: rotateY(180deg) scale(1); }
+      }
+      .card.shake .card-inner { animation: shake .4s ease; }
+      @keyframes shake {
+        0%, 100% { transform: rotateY(180deg) translateX(0); }
+        25% { transform: rotateY(180deg) translateX(-5px); }
+        75% { transform: rotateY(180deg) translateX(5px); }
+      }
+      .card:not(.flipped):not(.matched):hover .card-inner { transform: translateY(-3px); }
+      .status {
+        min-height: 30px;
+        text-align: center;
+        font-weight: 700;
+        font-size: 16.5px;
+        line-height: 1.5;
+        margin: 16px 0 4px;
+      }
+      .layout-text {
+        background: var(--panel);
+        border: 1.5px dashed var(--gold);
+        border-radius: 16px;
+        padding: 12px 16px;
+        font-size: 15.5px;
+        line-height: 1.8;
+        margin: 10px 0 2px;
+      }
+      .layout-text strong { color: var(--red); }
+      body.contrast .layout-text { border-color: #000; border-style: solid; }
+      body.contrast .layout-text strong { color: #000; }
+      .actions {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      .btn {
+        border: 0;
+        border-radius: 999px;
+        padding: 12px 24px;
+        font: inherit;
+        font-size: 16px;
+        font-weight: 900;
+        cursor: pointer;
+        min-height: 50px;
+        transition: transform .12s ease, opacity .12s ease;
+      }
+      .btn:active { transform: scale(.96); }
+      .btn.primary {
+        background: linear-gradient(160deg, var(--red) 0%, var(--red-deep) 100%);
+        color: #fff;
+        box-shadow: 0 8px 18px rgba(179, 35, 42, .38), inset 0 0 0 1.5px rgba(244, 201, 93, .55);
+      }
+      body.contrast .btn.primary { background: #000; color: #ffe600; box-shadow: none; }
+      .btn.ghost {
+        background: var(--chip);
+        color: var(--pine);
+        border: 1.5px solid var(--chip-border);
+      }
+      @media (prefers-color-scheme: dark) {
+        .btn.ghost { color: var(--ink); }
+      }
+      body.contrast .btn.ghost { color: #000; }
+      .btn[disabled] { opacity: .45; cursor: default; }
+      .best {
+        text-align: center;
+        color: var(--muted);
+        font-size: 13.5px;
+        font-weight: 500;
+        margin-top: 14px;
+        min-height: 20px;
+      }
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: var(--overlay);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 20;
+      }
+      .overlay.show { display: flex; }
+      .win-card {
+        background: var(--panel);
+        color: var(--ink);
+        border: 2px solid rgba(217, 154, 38, .6);
+        border-radius: 26px;
+        padding: 24px 26px 26px;
+        max-width: 400px;
+        width: 100%;
+        text-align: center;
+        box-shadow: 0 24px 60px rgba(0,0,0,.35);
+        animation: rise .4s cubic-bezier(.34, 1.4, .5, 1);
+        max-height: calc(100dvh - 40px);
+        overflow-y: auto;
+      }
+      @keyframes rise {
+        from { transform: translateY(26px) scale(.95); opacity: 0; }
+        to { transform: translateY(0) scale(1); opacity: 1; }
+      }
+      .win-card .holly { width: 92px; height: auto; display: block; margin: 0 auto 2px; }
+      .win-card .stars { font-size: 36px; letter-spacing: 6px; line-height: 1.2; }
+      .win-card h2 { margin: 6px 0 4px; font-size: 28px; font-weight: 900; }
+      .win-card .merry {
+        font-family: "Mountains of Christmas", cursive;
+        font-size: 24px;
+        color: var(--red);
+        margin: 0 0 2px;
+      }
+      @media (prefers-color-scheme: dark) {
+        .win-card .merry { color: var(--gold-soft); }
+      }
+      body.contrast .win-card .merry { color: var(--red); }
+      .win-card p { margin: 0 0 18px; color: var(--muted); font-weight: 500; }
+      .win-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+      .win-stats .stat { box-shadow: none; }
+      .win-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+      .confetti {
+        position: fixed;
+        top: -16px;
+        width: 10px;
+        height: 16px;
+        border-radius: 3px;
+        z-index: 30;
+        pointer-events: none;
+        animation: fall linear forwards;
+      }
+      @keyframes fall {
+        to { transform: translateY(108dvh) rotate(720deg); }
+      }
+      /* ---- 大字體模式 ---- */
+      body.large .intro h1 { font-size: clamp(32px, 7.5vw, 44px); }
+      body.large .intro p.lead { font-size: 19px; }
+      body.large .tool-btn, body.large .vol label { font-size: 18px; }
+      body.large .music-line { font-size: 17.5px; }
+      body.large .help summary { font-size: 19px; }
+      body.large .help ul { font-size: 18.5px; }
+      body.large .seg button { font-size: 19px; min-height: 56px; }
+      body.large .seg button small { font-size: 14px; }
+      body.large #themeSeg button { font-size: 17.5px; }
+      body.large .stat .num { font-size: 32px; }
+      body.large .stat .lbl { font-size: 16px; }
+      body.large .face.front .emoji { font-size: clamp(38px, 11vw, 64px); }
+      body.large .face.front .name { font-size: clamp(14px, 3.8vw, 18px); }
+      body.large .status { font-size: 21px; }
+      body.large .layout-text { font-size: 19px; }
+      body.large .btn { font-size: 20px; min-height: 58px; padding: 14px 28px; }
+      body.large .best { font-size: 16.5px; }
+      @media (min-width: 640px) {
+        .wrap { padding-top: 14px; }
+        .board { gap: 14px; }
+        .face.front .emoji { font-size: 56px; }
+        body.large .face.front .emoji { font-size: 68px; }
+      }
+      @media (max-width: 420px) {
+        .board-zone { padding: 10px; }
+        .board { gap: 8px; }
+        .tool-btn { padding: 9px 10px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .card-inner, .btn, .seg button, .tool-btn, .skip-link { transition: none; }
+        .card.matched .card-inner, .card.shake .card-inner, .win-card, .bulb { animation: none; }
+        .card:not(.flipped):not(.matched):hover .card-inner { transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#board" id="skipLink">跳到翻牌區</a>
+    <canvas id="snow" aria-hidden="true"></canvas>
+    <!-- 螢幕報讀即時播報區（視覺上隱藏） -->
+    <div class="sr-only" id="announcer" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div class="sr-only" id="announcerAssertive" role="alert" aria-live="assertive" aria-atomic="true"></div>
+
+    <main class="wrap">
+      <div class="lights" id="lights" aria-hidden="true"></div>
+
+      <div class="intro">
+        <p class="greeting" aria-hidden="true">Merry Christmas</p>
+        <h1>耶誕翻牌找配對</h1>
+        <p class="lead">聖誕快樂！翻開兩張牌，找出相同的一對，把禮物都配好吧。開局會先亮牌幾秒，也可以按「朗讀牌面位置」用聽的記位置。</p>
+      </div>
+
+      <div class="toolbar" role="group" aria-label="聲音與無障礙設定">
+        <button class="tool-btn" id="musicBtn" type="button" aria-pressed="true">背景音樂：開</button>
+        <button class="tool-btn" id="soundBtn" type="button" aria-pressed="true">音效：開</button>
+        <button class="tool-btn" id="voiceBtn" type="button" aria-pressed="false">語音播報：關</button>
+        <button class="tool-btn" id="largeBtn" type="button" aria-pressed="false">大字體：關</button>
+        <button class="tool-btn" id="contrastBtn" type="button" aria-pressed="false">高對比：關</button>
+        <div class="vol">
+          <label for="volRange">音樂音量</label>
+          <input type="range" id="volRange" min="0" max="100" step="5" value="55" aria-label="背景音樂音量" />
+        </div>
+      </div>
+      <p class="music-line" id="musicLine"></p>
+
+      <details class="help" id="helpBox">
+        <summary>玩法與鍵盤操作說明</summary>
+        <ul>
+          <li>三種難度各有不同的耶誕音樂：簡單是緩慢柔和的《平安夜》，普通是輕快的《鈴兒響叮噹》，挑戰是快速熱鬧的《祝你聖誕快樂》。</li>
+          <li>用 Tab 鍵移動到翻牌區後，以方向鍵（上、下、左、右）在牌之間移動，按 Enter 或空白鍵翻牌；Home 鍵跳到第一張，End 鍵跳到最後一張。</li>
+          <li>每張牌都會報讀「第幾列第幾行」和狀態；翻牌、配對成功或失敗、分數與進度都會即時播報。</li>
+          <li>開局預覽時可按「朗讀牌面位置」，逐列聽完所有牌的位置，預覽時間會自動延長；記好了可按「記好了，開始」直接開始。</li>
+          <li>遊戲中每局有一次「再看／聽一次牌面」的機會，會朗讀所有未配對牌的位置。</li>
+          <li>開啟「語音播報」後，遊戲會用中文語音唸出所有訊息，播報時音樂會自動變小聲；不需要螢幕報讀軟體也能玩。</li>
+          <li>低視能朋友可開啟「大字體」與「高對比」；所有按鈕都有清楚的焦點框，觸控範圍至少 44 像素。</li>
+        </ul>
+      </details>
+
+      <div class="controls">
+        <div class="seg" id="diffSeg" role="group" aria-label="選擇難度">
+          <button type="button" data-diff="easy" aria-pressed="false" aria-label="簡單難度，6 對，背景音樂《平安夜》">簡單<small>6 對・平安夜</small></button>
+          <button type="button" data-diff="normal" aria-pressed="true" aria-label="普通難度，8 對，背景音樂《鈴兒響叮噹》">普通<small>8 對・鈴兒響叮噹</small></button>
+          <button type="button" data-diff="hard" aria-pressed="false" aria-label="挑戰難度，12 對，背景音樂《祝你聖誕快樂》">挑戰<small>12 對・祝你聖誕快樂</small></button>
+        </div>
+        <div class="seg" id="themeSeg" role="group" aria-label="選擇牌面主題">
+          <button type="button" data-theme="christmas" aria-pressed="true" aria-label="牌面主題：耶誕派對">耶誕派對</button>
+          <button type="button" data-theme="drinks" aria-pressed="false" aria-label="牌面主題：茶飲水果">茶飲水果</button>
+          <button type="button" data-theme="animals" aria-pressed="false" aria-label="牌面主題：可愛動物">可愛動物</button>
+          <button type="button" data-theme="fruits" aria-pressed="false" aria-label="牌面主題：水果派對">水果派對</button>
+        </div>
+      </div>
+
+      <p class="sr-only" id="statsSr"></p>
+      <div class="stats" aria-hidden="true">
+        <div class="stat"><div class="num" id="statPairs">0/8</div><div class="lbl">已配對</div></div>
+        <div class="stat"><div class="num" id="statMoves">0</div><div class="lbl">步數</div></div>
+        <div class="stat"><div class="num" id="statTime">0:00</div><div class="lbl">時間</div></div>
+        <div class="stat"><div class="num" id="statScore">0</div><div class="lbl">分數</div></div>
+      </div>
+
+      <div class="board-zone">
+        <p class="sr-only" id="boardHelp">翻牌區：用方向鍵移動，按 Enter 或空白鍵翻牌。每張牌會報讀它的列、行與狀態。</p>
+        <div class="board" id="board" role="group" aria-label="翻牌區" aria-describedby="boardHelp"></div>
+      </div>
+
+      <p class="status" id="status" tabindex="-1"></p>
+      <p class="layout-text" id="layoutText" hidden></p>
+
+      <div class="actions">
+        <button class="btn primary" id="restartBtn" type="button">重新開始</button>
+        <button class="btn ghost" id="readBtn" type="button">朗讀牌面位置</button>
+        <button class="btn ghost" id="skipBtn" type="button" hidden>記好了，開始</button>
+        <button class="btn ghost" id="peekBtn" type="button">再看／聽一次牌面</button>
+      </div>
+      <p class="best" id="bestLine"></p>
+    </main>
+
+    <div class="overlay" id="overlay">
+      <div class="win-card" role="dialog" aria-modal="true" aria-labelledby="winTitle" aria-describedby="winMsg">
+        <svg class="holly" viewBox="0 0 120 44" aria-hidden="true">
+          <path d="M58 22 Q34 2 8 10 Q22 30 52 28 Z" fill="#1c5c40"/>
+          <path d="M62 22 Q86 2 112 10 Q98 30 68 28 Z" fill="#256b4a"/>
+          <path d="M56 26 Q40 42 18 38 Q30 24 52 22 Z" fill="#256b4a"/>
+          <path d="M64 26 Q80 42 102 38 Q90 24 68 22 Z" fill="#1c5c40"/>
+          <circle cx="52" cy="24" r="7" fill="#b3232a"/>
+          <circle cx="68" cy="24" r="7" fill="#c92a32"/>
+          <circle cx="60" cy="33" r="7.5" fill="#a31a22"/>
+          <circle cx="49.5" cy="21.5" r="2" fill="rgba(255,255,255,.75)"/>
+          <circle cx="65.5" cy="21.5" r="2" fill="rgba(255,255,255,.75)"/>
+          <circle cx="57.5" cy="30.5" r="2" fill="rgba(255,255,255,.75)"/>
+        </svg>
+        <div class="stars" id="winStars" aria-hidden="true">⭐⭐⭐</div>
+        <p class="merry" aria-hidden="true">Merry Christmas</p>
+        <h2 id="winTitle">聖誕快樂，全部配對成功！</h2>
+        <p id="winMsg"></p>
+        <div class="win-stats" aria-hidden="true">
+          <div class="stat"><div class="num" id="winMoves">0</div><div class="lbl">步數</div></div>
+          <div class="stat"><div class="num" id="winTime">0:00</div><div class="lbl">時間</div></div>
+          <div class="stat"><div class="num" id="winScore">0</div><div class="lbl">分數</div></div>
+        </div>
+        <div class="win-actions">
+          <button class="btn primary" id="againBtn" type="button">再玩一次</button>
+          <button class="btn ghost" id="nextBtn" type="button">下一關</button>
+          <button class="btn ghost" id="closeWinBtn" type="button">關閉</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      var THEMES = {
+        christmas: [
+          ["🎄", "聖誕樹"], ["🎅", "聖誕老人"], ["🦌", "馴鹿"], ["⛄", "雪人"],
+          ["🎁", "禮物"], ["🔔", "鈴鐺"], ["🧦", "聖誕襪"], ["⭐", "星星"],
+          ["🕯️", "蠟燭"], ["🍬", "拐杖糖"], ["❄️", "雪花"], ["🛷", "雪橇"]
+        ],
+        drinks: [
+          ["🧋", "珍珠奶茶"], ["🍋", "檸檬"], ["🍓", "草莓"], ["🍵", "抹茶"],
+          ["☕", "咖啡"], ["🥛", "牛奶"], ["🍊", "柳橙"], ["🍇", "葡萄"],
+          ["🍍", "鳳梨"], ["🥭", "芒果"], ["🍑", "水蜜桃"], ["🍉", "西瓜"]
+        ],
+        animals: [
+          ["🐶", "小狗"], ["🐱", "小貓"], ["🐰", "兔子"], ["🦊", "狐狸"],
+          ["🐼", "熊貓"], ["🐸", "青蛙"], ["🐵", "猴子"], ["🦁", "獅子"],
+          ["🐷", "小豬"], ["🐨", "無尾熊"], ["🐯", "老虎"], ["🦉", "貓頭鷹"]
+        ],
+        fruits: [
+          ["🍎", "蘋果"], ["🍐", "水梨"], ["🍌", "香蕉"], ["🍒", "櫻桃"],
+          ["🫐", "藍莓"], ["🥝", "奇異果"], ["🍏", "青蘋果"], ["🍇", "葡萄"],
+          ["🍓", "草莓"], ["🍑", "水蜜桃"], ["🥭", "芒果"], ["🍍", "鳳梨"]
+        ]
+      };
+      var THEME_LABELS = { christmas: "耶誕派對", drinks: "茶飲水果", animals: "可愛動物", fruits: "水果派對" };
+      var DIFFS = {
+        easy:   { pairs: 6,  colsMobile: 3, colsWide: 4, preview: 2600, label: "簡單" },
+        normal: { pairs: 8,  colsMobile: 4, colsWide: 4, preview: 3400, label: "普通" },
+        hard:   { pairs: 12, colsMobile: 4, colsWide: 6, preview: 4600, label: "挑戰" }
+      };
+      var DIFF_ORDER = ["easy", "normal", "hard"];
+
+      /* ============ 三種難度的耶誕音樂（Web Audio 即時合成，公版旋律） ============
+         簡單：《平安夜》慢速、柔和正弦波 + 緩慢琶音伴奏
+         普通：《鈴兒響叮噹》中速、三角波 + 雪橇鈴 + 進行曲式伴奏
+         挑戰：《祝你聖誕快樂》快速、明亮音色 + 密集鈴聲 + 跳躍伴奏
+         旋律格式：[MIDI 音高, 拍數]，0 為休止符 */
+      var SONGS = {
+        easy: {
+          title: "平安夜", mood: "緩慢柔和的鋼琴聲，適合慢慢記位置",
+          bpm: 66, beatsPerBar: 3, wave: "sine", melodyVol: 0.22, bells: false, accomp: "soft",
+          melody: [
+            [67,1.5],[69,.5],[67,1],[64,3], [67,1.5],[69,.5],[67,1],[64,3],
+            [62,2],[62,1],[59,3], [60,2],[60,1],[67,3],
+            [69,2],[69,1],[72,1.5],[71,.5],[69,1],[67,1.5],[69,.5],[67,1],[64,3],
+            [69,2],[69,1],[72,1.5],[71,.5],[69,1],[67,1.5],[69,.5],[67,1],[64,3],
+            [62,2],[62,1],[65,1.5],[62,.5],[59,1],[60,2],[64,1],[60,3]
+          ],
+          chords: ["C","C","C","C","G","G","C","C","F","F","C","C","F","F","C","C","G","G","C","C"]
+        },
+        normal: {
+          title: "鈴兒響叮噹", mood: "輕快的雪橇鈴聲，跟著節奏找配對",
+          bpm: 112, beatsPerBar: 4, wave: "triangle", melodyVol: 0.17, bells: true, accomp: "oompah",
+          melody: [
+            [64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4],
+            [65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,.5],[64,.5],[64,1],[64,1],[62,1],[62,1],[64,1],[62,2],[67,2],
+            [64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4],
+            [65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,.5],[64,.5],[64,1],[67,1],[67,1],[65,1],[62,1],[60,4]
+          ],
+          chords: ["C","C","C","C","F","C","G","G","C","C","C","C","F","C","G","C"]
+        },
+        hard: {
+          title: "祝你聖誕快樂", mood: "快速熱鬧的派對節奏，挑戰你的記憶速度",
+          bpm: 140, beatsPerBar: 3, wave: "triangle", melodyVol: 0.16, bells: true, accomp: "bounce",
+          melody: [
+            [67,1],[72,1],[72,.5],[74,.5],[72,.5],[71,.5],[69,1],[69,1],
+            [74,1],[74,.5],[76,.5],[74,.5],[72,.5],[71,1],[71,1],
+            [76,1],[76,.5],[77,.5],[76,.5],[74,.5],[72,1],[69,1],
+            [67,.5],[67,.5],[69,1],[74,1],[71,1],[72,2],[0,2]
+          ],
+          chords: ["C","C","G","G","C","C","F","C"]
+        }
+      };
+      var CHORD_ROOTS = { C: [48, 0], F: [53, 0], G: [55, 0], Am: [57, 1] };
+
+      var boardEl = document.getElementById("board");
+      var statusEl = document.getElementById("status");
+      var peekBtn = document.getElementById("peekBtn");
+      var readBtn = document.getElementById("readBtn");
+      var skipBtn = document.getElementById("skipBtn");
+      var bestLine = document.getElementById("bestLine");
+      var overlay = document.getElementById("overlay");
+      var layoutTextEl = document.getElementById("layoutText");
+      var announcer = document.getElementById("announcer");
+      var announcerAssertive = document.getElementById("announcerAssertive");
+
+      var diff = "normal";
+      var theme = "christmas";
+      var deck = [];
+      var firstCard = null;
+      var lock = true;
+      var moves = 0, matchedPairs = 0, score = 0, streak = 0;
+      var elapsed = 0, timerId = null, started = false, over = false;
+      var peekUsed = false;
+      var timers = [];
+      var best = {}; // 本次遊玩最佳紀錄（依難度，步數最少）
+      var soundOn = true;
+      var musicOn = true;
+      var voiceOn = false;
+      var audioCtx = null, musicGain = null, sfxGain = null;
+      var audioUnlocked = false;
+      var currentCols = 4;
+      var previewing = false, previewTimeout = null;
+      var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function later(fn, ms) {
+        var id = setTimeout(fn, ms);
+        timers.push(id);
+        return id;
+      }
+      function clearTimers() {
+        timers.forEach(clearTimeout);
+        timers = [];
+        if (previewTimeout) { clearTimeout(previewTimeout); previewTimeout = null; }
+      }
+      function fmtTime(sec) {
+        var m = Math.floor(sec / 60), s = sec % 60;
+        return m + ":" + (s < 10 ? "0" : "") + s;
+      }
+      function fmtTimeWords(sec) {
+        var m = Math.floor(sec / 60), s = sec % 60;
+        if (m === 0) return s + " 秒";
+        return m + " 分" + (s ? s + " 秒" : "鐘");
+      }
+      function shuffle(arr) {
+        for (var i = arr.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+        }
+        return arr;
+      }
+
+      /* ============ 播報：畫面文字 + 螢幕報讀 + 可選語音 ============ */
+      var speaking = false;
+      function pickVoice() {
+        if (!("speechSynthesis" in window)) return null;
+        var voices = window.speechSynthesis.getVoices();
+        for (var i = 0; i < voices.length; i++) {
+          if (/zh[-_]TW/i.test(voices[i].lang)) return voices[i];
+        }
+        for (var j = 0; j < voices.length; j++) {
+          if (/^zh/i.test(voices[j].lang)) return voices[j];
+        }
+        return null;
+      }
+      function speak(text, queue) {
+        if (!voiceOn || !("speechSynthesis" in window)) return;
+        if (!queue) window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = "zh-TW";
+        u.rate = 1.02;
+        var v = pickVoice();
+        if (v) u.voice = v;
+        u.onstart = function () { speaking = true; applyMusicVolume(); };
+        u.onend = u.onerror = function () { speaking = false; applyMusicVolume(); };
+        window.speechSynthesis.speak(u);
+      }
+      function stopSpeak() {
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        speaking = false;
+        applyMusicVolume();
+      }
+      // announce：同時更新畫面狀態列、螢幕報讀 live region，並在語音開啟時唸出
+      function announce(msg, opts) {
+        opts = opts || {};
+        if (!opts.silentStatus) statusEl.textContent = msg;
+        var region = opts.assertive ? announcerAssertive : announcer;
+        region.textContent = "";
+        setTimeout(function () { region.textContent = msg; }, 40);
+        if (opts.speak !== false) {
+          if (opts.speakDelay) setTimeout(function () { speak(msg, opts.queue); }, opts.speakDelay);
+          else speak(msg, opts.queue);
+        }
+      }
+
+      /* ============ 音訊基礎 ============ */
+      function ensureAudio() {
+        if (!audioCtx) {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return false;
+          audioCtx = new AC();
+          musicGain = audioCtx.createGain();
+          musicGain.gain.value = 0;
+          musicGain.connect(audioCtx.destination);
+          sfxGain = audioCtx.createGain();
+          sfxGain.gain.value = 1;
+          sfxGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        return true;
+      }
+      function midiFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+      function toneAt(freq, time, dur, type, vol, dest, harmonic) {
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.exponentialRampToValueAtTime(Math.max(vol, 0.0002), time + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + Math.max(dur, 0.05));
+        osc.connect(gain).connect(dest);
+        osc.start(time);
+        osc.stop(time + Math.max(dur, 0.05) + 0.05);
+        if (harmonic) {
+          var osc2 = audioCtx.createOscillator();
+          var gain2 = audioCtx.createGain();
+          osc2.type = "sine";
+          osc2.frequency.value = freq * 2;
+          gain2.gain.setValueAtTime(0.0001, time);
+          gain2.gain.exponentialRampToValueAtTime(Math.max(vol * 0.28, 0.0002), time + 0.01);
+          gain2.gain.exponentialRampToValueAtTime(0.0001, time + Math.max(dur * 0.6, 0.05));
+          osc2.connect(gain2).connect(dest);
+          osc2.start(time);
+          osc2.stop(time + Math.max(dur * 0.6, 0.05) + 0.05);
+        }
+      }
+
+      /* ============ 背景音樂引擎（依難度切換曲目） ============ */
+      var musicTimer = null, musicSongKey = null, musicEventIdx = 0, musicLoop = 0, musicStartAt = 0;
+      var volRange = document.getElementById("volRange");
+      function musicBaseVolume() {
+        var v = Number(volRange.value) / 100;
+        return Math.pow(v, 1.5) * 1.35;
+      }
+      function applyMusicVolume() {
+        if (!audioCtx || !musicGain) return;
+        var target = (musicOn && musicTimer) ? musicBaseVolume() * (speaking ? 0.22 : 1) : 0;
+        musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        musicGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.12);
+      }
+      function buildSongEvents(song) {
+        if (song._events) return song;
+        var events = [];
+        var beat = 0;
+        song.melody.forEach(function (n) {
+          if (n[0] > 0) events.push({ beat: beat, midi: n[0], dur: n[1], kind: "melody" });
+          beat += n[1];
+        });
+        var totalBeats = Math.max(beat, song.chords.length * song.beatsPerBar);
+        song.chords.forEach(function (chordName, bar) {
+          var root = CHORD_ROOTS[chordName][0];
+          var third = CHORD_ROOTS[chordName][1] ? 3 : 4;
+          var barBeat = bar * song.beatsPerBar;
+          if (song.accomp === "soft") {
+            events.push({ beat: barBeat, midi: root - 12, dur: song.beatsPerBar, kind: "bass" });
+            [0, third, 7].forEach(function (iv, i) {
+              events.push({ beat: barBeat + 0.5 + i * 0.75, midi: root + 12 + iv, dur: 1.6, kind: "chord" });
+            });
+          } else if (song.accomp === "oompah") {
+            events.push({ beat: barBeat, midi: root - 12, dur: 0.9, kind: "bass" });
+            events.push({ beat: barBeat + 2, midi: root - 5, dur: 0.9, kind: "bass" });
+            [1, 3].forEach(function (b) {
+              [0, third, 7].forEach(function (iv) {
+                events.push({ beat: barBeat + b, midi: root + 12 + iv, dur: 0.55, kind: "chord" });
+              });
+            });
+          } else { // bounce
+            events.push({ beat: barBeat, midi: root - 12, dur: 0.8, kind: "bass" });
+            events.push({ beat: barBeat + 1.5, midi: root - 5, dur: 0.5, kind: "bass" });
+            [1, 2].forEach(function (b) {
+              [0, third, 7].forEach(function (iv) {
+                events.push({ beat: barBeat + b, midi: root + 12 + iv, dur: 0.4, kind: "chord" });
+              });
+            });
+          }
+        });
+        events.sort(function (a, b) { return a.beat - b.beat; });
+        song._events = events;
+        song._totalBeats = totalBeats;
+        return song;
+      }
+      function scheduleMusic() {
+        var song = buildSongEvents(SONGS[musicSongKey]);
+        var spb = 60 / song.bpm;
+        var horizon = audioCtx.currentTime + 0.2;
+        while (true) {
+          var ev = song._events[musicEventIdx];
+          var evTime = musicStartAt + (musicLoop * song._totalBeats + ev.beat) * spb;
+          if (evTime >= horizon) break;
+          if (evTime >= audioCtx.currentTime - 0.05) {
+            var durSec = ev.dur * spb;
+            if (ev.kind === "melody") {
+              toneAt(midiFreq(ev.midi), evTime, Math.max(durSec * 0.95, 0.18), song.wave, song.melodyVol, musicGain, true);
+              if (song.bells && Math.abs(ev.beat - Math.round(ev.beat)) < 0.01) {
+                toneAt(midiFreq(ev.midi + 24), evTime, 0.22, "sine", 0.028, musicGain, false);
+              }
+            } else if (ev.kind === "bass") {
+              toneAt(midiFreq(ev.midi), evTime, Math.max(durSec * 0.9, 0.2), "sine", 0.13, musicGain, false);
+            } else {
+              toneAt(midiFreq(ev.midi), evTime, Math.max(durSec, 0.15), "sine", 0.045, musicGain, false);
+            }
+          }
+          musicEventIdx++;
+          if (musicEventIdx >= song._events.length) { musicEventIdx = 0; musicLoop++; }
+        }
+      }
+      function startMusic() {
+        if (!musicOn || !ensureAudio()) return;
+        if (musicTimer && musicSongKey === diff) { applyMusicVolume(); return; }
+        stopMusicScheduler();
+        musicSongKey = diff;
+        musicEventIdx = 0;
+        musicLoop = 0;
+        musicStartAt = audioCtx.currentTime + 0.1;
+        musicTimer = setInterval(scheduleMusic, 50);
+        scheduleMusic();
+        applyMusicVolume();
+      }
+      function stopMusicScheduler() {
+        if (musicTimer) clearInterval(musicTimer);
+        musicTimer = null;
+      }
+      function stopMusic() {
+        stopMusicScheduler();
+        applyMusicVolume();
+      }
+      function updateMusicLine() {
+        var song = SONGS[diff];
+        document.getElementById("musicLine").innerHTML =
+          "目前音樂（" + DIFFS[diff].label + "難度）：<strong>《" + song.title + "》</strong>" + song.mood +
+          (musicOn ? "。第一次點按或按鍵後開始播放。" : "。背景音樂目前關閉。");
+      }
+
+      /* ============ 音效 ============ */
+      function beep(freq, dur, delay, type, vol) {
+        if (!soundOn || !ensureAudio()) return;
+        toneAt(freq, audioCtx.currentTime + (delay || 0), dur, type || "sine", vol || 0.12, sfxGain, false);
+      }
+      function sndFlip() { beep(740, 0.09, 0, "triangle", 0.08); }
+      function sndMatch() {
+        beep(1568, 0.28, 0, "sine", 0.09);
+        beep(2093, 0.34, 0.09, "sine", 0.09);
+      }
+      function sndMiss() { beep(220, 0.18, 0, "triangle"); }
+      function sndWin() {
+        var E = 659, G = 784, C = 523, D = 587;
+        var notes = [
+          [E, 0], [E, 0.18], [E, 0.36],
+          [E, 0.72], [E, 0.90], [E, 1.08],
+          [E, 1.44], [G, 1.62], [C, 1.80], [D, 1.98], [E, 2.16]
+        ];
+        notes.forEach(function (n) { beep(n[0], 0.3, n[1], "triangle", 0.13); });
+        beep(1319, 0.5, 2.16, "sine", 0.05);
+      }
+
+      /* ---- string lights ---- */
+      (function buildLights() {
+        var wrap = document.getElementById("lights");
+        var colors = ["#e0342f", "#f4c95d", "#2e9e63", "#4f83cc", "#ef7fae"];
+        var N = 26, H = 48;
+        var points = [];
+        function wireY(t) {
+          var frac = (t * 2) % 1;
+          return 5 + 20 * Math.sin(Math.PI * frac);
+        }
+        for (var i = 0; i <= 60; i++) {
+          var t = i / 60;
+          points.push((t * 100).toFixed(2) + "," + wireY(t).toFixed(2));
+        }
+        var svg = '<svg viewBox="0 0 100 ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+          '<polyline class="wire" vector-effect="non-scaling-stroke" points="' + points.join(" ") + '"/></svg>';
+        wrap.innerHTML = svg;
+        for (var b = 0; b < N; b++) {
+          var bt = b / (N - 1);
+          var bulb = document.createElement("span");
+          bulb.className = "bulb";
+          var c = colors[b % colors.length];
+          bulb.style.left = (bt * 100) + "%";
+          bulb.style.top = (wireY(bt) + 5) + "px";
+          bulb.style.background = c;
+          bulb.style.boxShadow = "0 0 12px 3px " + c + "88";
+          bulb.style.animationDelay = (Math.random() * 1.6).toFixed(2) + "s";
+          bulb.style.animationDuration = (1.1 + Math.random() * 1.1).toFixed(2) + "s";
+          wrap.appendChild(bulb);
+        }
+      })();
+
+      /* ---- falling snow（高對比模式自動停用，避免干擾閱讀） ---- */
+      (function snow() {
+        if (reducedMotion) return;
+        var canvas = document.getElementById("snow");
+        var ctx = canvas.getContext("2d");
+        var darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+        var flakes = [];
+        var W = 0, H = 0;
+        function resize() {
+          W = canvas.width = window.innerWidth;
+          H = canvas.height = window.innerHeight;
+          var count = Math.min(110, Math.max(45, Math.floor(W / 11)));
+          flakes = [];
+          for (var i = 0; i < count; i++) {
+            flakes.push({
+              x: Math.random() * W,
+              y: Math.random() * H,
+              r: 1.2 + Math.random() * 2.6,
+              speed: 0.35 + Math.random() * 0.95,
+              sway: Math.random() * Math.PI * 2,
+              swaySpeed: 0.004 + Math.random() * 0.012,
+              alpha: 0.35 + Math.random() * 0.6
+            });
+          }
+        }
+        resize();
+        window.addEventListener("resize", resize);
+        function frame() {
+          ctx.clearRect(0, 0, W, H);
+          if (!document.body.classList.contains("contrast")) {
+            var dark = darkQuery.matches;
+            for (var i = 0; i < flakes.length; i++) {
+              var f = flakes[i];
+              f.y += f.speed;
+              f.sway += f.swaySpeed;
+              f.x += Math.sin(f.sway) * 0.45;
+              if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+              if (f.x > W + 6) f.x = -6;
+              if (f.x < -6) f.x = W + 6;
+              ctx.beginPath();
+              ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+              ctx.fillStyle = dark
+                ? "rgba(255,255,255," + f.alpha + ")"
+                : "rgba(168,199,224," + (f.alpha * 0.85) + ")";
+              ctx.fill();
+            }
+          }
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+      })();
+
+      var CUP_SVG =
+        '<svg class="cup" viewBox="0 0 64 80" aria-hidden="true">' +
+        '<rect x="40" y="8" width="7" height="26" rx="3.5" transform="rotate(14 43 21)" fill="#ffffff"/>' +
+        '<rect x="40" y="13" width="7" height="5" transform="rotate(14 43 21)" fill="#b3232a"/>' +
+        '<rect x="40" y="23" width="7" height="5" transform="rotate(14 43 21)" fill="#b3232a"/>' +
+        '<path d="M14 30 L50 30 L45 72 Q44.6 76 40 76 L24 76 Q19.4 76 19 72 Z" fill="rgba(255,255,255,.95)"/>' +
+        '<path d="M16.4 42 L47.6 42 L45 72 Q44.6 76 40 76 L24 76 Q19.4 76 19 72 Z" fill="#e8b06e"/>' +
+        '<circle cx="26" cy="68" r="4" fill="#2b1a12"/><circle cx="35" cy="70" r="4.4" fill="#2b1a12"/>' +
+        '<circle cx="42" cy="66" r="3.6" fill="#2b1a12"/><circle cx="30" cy="60" r="3.4" fill="#2b1a12"/>' +
+        '<path d="M17 27 Q24 6 44 4 Q37 12 39 25 Q28 20 17 27 Z" fill="#c92a32"/>' +
+        '<circle cx="46" cy="5" r="5.5" fill="#ffffff"/>' +
+        '<rect x="12" y="24" width="40" height="8" rx="4" fill="#ffffff"/>' +
+        '</svg>';
+
+      /* ============ 牌面位置與標籤 ============ */
+      function posLabel(card) {
+        var row = Math.floor(card.index / currentCols) + 1;
+        var col = (card.index % currentCols) + 1;
+        return "第 " + row + " 列第 " + col + " 行";
+      }
+      function refreshCardLabel(card) {
+        if (!card.el) return;
+        var label;
+        if (card.matched) label = posLabel(card) + "，" + card.name + "，已配對完成";
+        else if (card.el.classList.contains("flipped")) label = posLabel(card) + "，" + card.name + "，已翻開";
+        else label = posLabel(card) + "，未翻開的牌";
+        card.el.setAttribute("aria-label", label);
+      }
+      function refreshAllLabels() { deck.forEach(refreshCardLabel); }
+      function layoutText() {
+        var rows = [];
+        var rowCount = Math.ceil(deck.length / currentCols);
+        for (var r = 0; r < rowCount; r++) {
+          var cells = [];
+          for (var c = 0; c < currentCols; c++) {
+            var card = deck[r * currentCols + c];
+            if (!card) break;
+            cells.push(card.matched ? card.name + "（已配對）" : card.name);
+          }
+          rows.push("第 " + (r + 1) + " 列：" + cells.join("、"));
+        }
+        return rows.join("。") + "。";
+      }
+      function showLayoutText() {
+        layoutTextEl.innerHTML = "<strong>牌面位置：</strong>" + layoutText();
+        layoutTextEl.hidden = false;
+      }
+      function hideLayoutText() { layoutTextEl.hidden = true; layoutTextEl.textContent = ""; }
+      function readLayout(announcePrefix) {
+        var text = layoutText();
+        showLayoutText();
+        announce((announcePrefix || "牌面位置如下。") + text, { queue: false });
+        // 估計朗讀所需時間，讓預覽／偷看時間足夠聽完
+        return Math.min(26000, Math.max(5000, text.length * 210));
+      }
+
+      function applyCols() {
+        var d = DIFFS[diff];
+        currentCols = window.innerWidth >= 640 ? d.colsWide : d.colsMobile;
+        boardEl.style.setProperty("--cols", currentCols);
+        refreshAllLabels();
+      }
+      window.addEventListener("resize", applyCols);
+
+      function updateStats() {
+        document.getElementById("statPairs").textContent = matchedPairs + "/" + DIFFS[diff].pairs;
+        document.getElementById("statMoves").textContent = moves;
+        document.getElementById("statTime").textContent = fmtTime(elapsed);
+        document.getElementById("statScore").textContent = score;
+        document.getElementById("statsSr").textContent =
+          "遊戲狀態：已配對 " + matchedPairs + " / " + DIFFS[diff].pairs + " 對，步數 " + moves +
+          "，已用時間 " + fmtTimeWords(elapsed) + "，分數 " + score + "。";
+      }
+      function updateBestLine() {
+        var b = best[diff];
+        bestLine.textContent = b
+          ? "本次遊玩「" + DIFFS[diff].label + "」最佳紀錄：" + b.moves + " 步 · " + fmtTime(b.time) + " · " + b.score + " 分"
+          : "";
+      }
+
+      function startTimer() {
+        if (started) return;
+        started = true;
+        timerId = setInterval(function () {
+          elapsed++;
+          document.getElementById("statTime").textContent = fmtTime(elapsed);
+          document.getElementById("statsSr").textContent =
+            "遊戲狀態：已配對 " + matchedPairs + " / " + DIFFS[diff].pairs + " 對，步數 " + moves +
+            "，已用時間 " + fmtTimeWords(elapsed) + "，分數 " + score + "。";
+        }, 1000);
+      }
+      function stopTimer() {
+        if (timerId) clearInterval(timerId);
+        timerId = null;
+      }
+
+      /* ============ 開局與預覽 ============ */
+      function schedulePreviewEnd(ms) {
+        if (previewTimeout) clearTimeout(previewTimeout);
+        previewTimeout = setTimeout(endPreview, ms);
+      }
+      function endPreview() {
+        if (!previewing) return;
+        previewing = false;
+        if (previewTimeout) { clearTimeout(previewTimeout); previewTimeout = null; }
+        deck.forEach(function (card) {
+          if (!card.matched) card.el.classList.remove("flipped");
+          refreshCardLabel(card);
+        });
+        hideLayoutText();
+        lock = false;
+        readBtn.disabled = true;
+        skipBtn.hidden = true;
+        peekBtn.disabled = peekUsed;
+        announce("預覽結束，開始遊戲！用方向鍵移動，按 Enter 翻開第一張牌。");
+      }
+      function newGame(introMsg) {
+        clearTimers();
+        stopTimer();
+        stopSpeak();
+        overlay.classList.remove("show");
+        var d = DIFFS[diff];
+        // 每局必定包含主題第一項（耶誕樹／珍珠奶茶…）
+        var pool = shuffle(THEMES[theme].slice(1)).slice(0, d.pairs - 1);
+        var items = shuffle([THEMES[theme][0]].concat(pool));
+        deck = [];
+        items.forEach(function (item, idx) {
+          deck.push({ key: idx, emoji: item[0], name: item[1], matched: false, el: null, index: 0 });
+          deck.push({ key: idx, emoji: item[0], name: item[1], matched: false, el: null, index: 0 });
+        });
+        shuffle(deck);
+        deck.forEach(function (card, i) { card.index = i; });
+        firstCard = null;
+        moves = 0; matchedPairs = 0; score = 0; streak = 0;
+        elapsed = 0; started = false; over = false; peekUsed = false;
+        lock = true;
+        previewing = true;
+        peekBtn.disabled = true;
+        peekBtn.textContent = "再看／聽一次牌面";
+        readBtn.disabled = false;
+        skipBtn.hidden = false;
+        hideLayoutText();
+        applyCols();
+        updateStats();
+        updateBestLine();
+        updateMusicLine();
+        if (audioUnlocked) startMusic();
+
+        boardEl.innerHTML = "";
+        deck.forEach(function (card, i) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "card flipped";
+          btn.tabIndex = i === 0 ? 0 : -1; // roving tabindex：Tab 只停一次，方向鍵移動
+          btn.innerHTML =
+            '<span class="card-inner" aria-hidden="true">' +
+              '<span class="face back">' + CUP_SVG + '</span>' +
+              '<span class="face front"><span class="emoji">' + card.emoji + '</span>' +
+              '<span class="name">' + card.name + '</span></span>' +
+            '</span>';
+          btn.addEventListener("click", function () {
+            setTabbable(card.index);
+            flipCard(card);
+          });
+          btn.addEventListener("focus", function () { setTabbable(card.index); });
+          card.el = btn;
+          boardEl.appendChild(btn);
+          refreshCardLabel(card);
+        });
+
+        var msg = (introMsg ? introMsg + " " : "") +
+          DIFFS[diff].label + "難度，共 " + d.pairs + " 對，背景音樂《" + SONGS[diff].title + "》。" +
+          "現在預覽牌面，可按「朗讀牌面位置」用聽的記位置。";
+        announce(msg);
+        schedulePreviewEnd(d.preview);
+        if (voiceOn) {
+          // 語音開啟時自動朗讀牌面，並延長預覽到唸完
+          later(function () {
+            if (!previewing) return;
+            var need = readLayout("牌面位置如下，");
+            schedulePreviewEnd(need + 1200);
+          }, 700);
+        }
+      }
+
+      function setTabbable(index) {
+        deck.forEach(function (card) { if (card.el) card.el.tabIndex = card.index === index ? 0 : -1; });
+      }
+      function focusCard(index) {
+        if (index < 0 || index >= deck.length) return;
+        setTabbable(index);
+        deck[index].el.focus();
+      }
+      // 方向鍵在牌格中移動（視障鍵盤操作核心）
+      boardEl.addEventListener("keydown", function (e) {
+        var current = deck.findIndex(function (c) { return c.el === document.activeElement; });
+        if (current < 0) return;
+        var target = null;
+        if (e.key === "ArrowRight") target = current + 1;
+        else if (e.key === "ArrowLeft") target = current - 1;
+        else if (e.key === "ArrowDown") target = current + currentCols;
+        else if (e.key === "ArrowUp") target = current - currentCols;
+        else if (e.key === "Home") target = 0;
+        else if (e.key === "End") target = deck.length - 1;
+        else return;
+        e.preventDefault();
+        if (target >= 0 && target < deck.length) focusCard(target);
+      });
+
+      function flipCard(card) {
+        if (lock || over || card.matched || card.el.classList.contains("flipped")) return;
+        startTimer();
+        card.el.classList.add("flipped");
+        refreshCardLabel(card);
+        sndFlip();
+
+        if (!firstCard) {
+          firstCard = card;
+          peekBtn.disabled = true;
+          announce(posLabel(card) + "是「" + card.name + "」。再翻一張，找找它的夥伴。");
+          return;
+        }
+
+        var a = firstCard, b = card;
+        firstCard = null;
+        moves++;
+
+        if (a.key === b.key) {
+          a.matched = b.matched = true;
+          a.el.classList.add("matched");
+          b.el.classList.add("matched");
+          refreshCardLabel(a);
+          refreshCardLabel(b);
+          matchedPairs++;
+          streak++;
+          var gained = 100 + (streak - 1) * 20;
+          score += gained;
+          sndMatch();
+          updateStats();
+          if (matchedPairs === DIFFS[diff].pairs) {
+            winGame();
+          } else {
+            peekBtn.disabled = peekUsed;
+            announce(
+              "叮叮噹，配對成功！兩張「" + a.name + "」配好了，加 " + gained + " 分。" +
+              (streak >= 2 ? "連續配對 " + streak + " 次！" : "") +
+              "已完成 " + matchedPairs + " / " + DIFFS[diff].pairs + " 對，目前分數 " + score + "。"
+            );
+          }
+        } else {
+          lock = true;
+          streak = 0;
+          score = Math.max(0, score - 10);
+          updateStats();
+          announce(posLabel(b) + "是「" + b.name + "」，和「" + a.name + "」不一樣，牌即將翻回去。");
+          later(function () {
+            a.el.classList.add("shake");
+            b.el.classList.add("shake");
+            sndMiss();
+          }, 380);
+          later(function () {
+            a.el.classList.remove("flipped", "shake");
+            b.el.classList.remove("flipped", "shake");
+            refreshCardLabel(a);
+            refreshCardLabel(b);
+            lock = false;
+            peekBtn.disabled = peekUsed;
+            announce("已翻回去。記住：" + posLabel(a) + "是「" + a.name + "」，" + posLabel(b) + "是「" + b.name + "」。再試一次。", { silentStatus: false });
+          }, 1100);
+        }
+      }
+
+      function winGame() {
+        over = true;
+        lock = true;
+        stopTimer();
+        peekBtn.disabled = true;
+        readBtn.disabled = true;
+        stopMusic(); // 先停背景音樂，讓勝利旋律清楚播放
+        sndWin();
+
+        var ratio = moves / DIFFS[diff].pairs;
+        var stars = ratio <= 1.5 ? 3 : ratio <= 2.2 ? 2 : 1;
+        document.getElementById("winStars").textContent =
+          "⭐".repeat(stars) + "☆".repeat(3 - stars);
+        document.getElementById("winMsg").textContent =
+          (stars === 3 ? "記憶力驚人，聖誕老人都佩服你！" :
+           stars === 2 ? "表現很棒，再挑戰更少步數吧！" :
+                         "完成了！多玩幾次會越來越快。") +
+          " 得到 " + stars + " 顆星，步數 " + moves + "，用時 " + fmtTimeWords(elapsed) + "，分數 " + score + "。";
+        document.getElementById("winMoves").textContent = moves;
+        document.getElementById("winTime").textContent = fmtTime(elapsed);
+        document.getElementById("winScore").textContent = score;
+
+        var prev = best[diff];
+        var isBest = !prev || moves < prev.moves;
+        if (isBest) best[diff] = { moves: moves, time: elapsed, score: score };
+        updateBestLine();
+
+        var nextBtn = document.getElementById("nextBtn");
+        var idx = DIFF_ORDER.indexOf(diff);
+        nextBtn.style.display = idx < DIFF_ORDER.length - 1 ? "" : "none";
+
+        announce(
+          "聖誕快樂，全部配對成功！得到 " + stars + " 顆星，步數 " + moves + "，用時 " +
+          fmtTimeWords(elapsed) + "，分數 " + score + "。" + (isBest ? "這是本次遊玩的最佳紀錄！" : ""),
+          { assertive: true, speakDelay: 900 }
+        );
+        confetti();
+        later(function () {
+          overlay.classList.add("show");
+          document.getElementById("againBtn").focus();
+        }, 800);
+      }
+
+      function confetti() {
+        if (reducedMotion || document.body.classList.contains("contrast")) return;
+        var colors = ["#b3232a", "#1c5c40", "#f4c95d", "#ffffff", "#ef7fae"];
+        for (var i = 0; i < 70; i++) {
+          var piece = document.createElement("div");
+          piece.className = "confetti";
+          piece.style.left = Math.random() * 100 + "vw";
+          piece.style.background = colors[i % colors.length];
+          piece.style.animationDuration = 2.2 + Math.random() * 1.6 + "s";
+          piece.style.animationDelay = Math.random() * 0.5 + "s";
+          if (Math.random() > 0.5) piece.style.borderRadius = "50%";
+          document.body.appendChild(piece);
+          (function (p) { setTimeout(function () { p.remove(); }, 4600); })(piece);
+        }
+      }
+
+      /* ============ 朗讀／偷看／跳過預覽 ============ */
+      readBtn.addEventListener("click", function () {
+        if (!previewing) return;
+        var need = readLayout("牌面位置如下，");
+        schedulePreviewEnd(need + 1200);
+        statusEl.textContent = "正在朗讀牌面位置，預覽時間已延長，聽完會自動開始。";
+      });
+      skipBtn.addEventListener("click", function () {
+        stopSpeak();
+        endPreview();
+        focusCard(0);
+      });
+      peekBtn.addEventListener("click", function () {
+        if (peekUsed || lock || over || firstCard || previewing) return;
+        peekUsed = true;
+        lock = true;
+        peekBtn.disabled = true;
+        peekBtn.textContent = "已用過再看機會";
+        startTimer();
+        sndFlip();
+        deck.forEach(function (card) {
+          if (!card.matched) card.el.classList.add("flipped");
+          refreshCardLabel(card);
+        });
+        var need = readLayout("再看一次牌面，位置如下，");
+        var duration = Math.max(2800, need);
+        later(function () {
+          deck.forEach(function (card) {
+            if (!card.matched) card.el.classList.remove("flipped");
+            refreshCardLabel(card);
+          });
+          hideLayoutText();
+          lock = false;
+          announce("牌已翻回去，繼續找配對吧。還剩 " + (DIFFS[diff].pairs - matchedPairs) + " 對。");
+        }, duration);
+      });
+
+      /* ============ 按鈕與設定 ============ */
+      document.getElementById("restartBtn").addEventListener("click", function () {
+        newGame("重新開始。");
+      });
+      document.getElementById("againBtn").addEventListener("click", function () {
+        newGame("再玩一次。");
+        statusEl.focus();
+      });
+      document.getElementById("nextBtn").addEventListener("click", function () {
+        var idx = DIFF_ORDER.indexOf(diff);
+        if (idx < DIFF_ORDER.length - 1) {
+          setDiff(DIFF_ORDER[idx + 1], "進入下一關。");
+          statusEl.focus();
+        }
+      });
+      function closeWin() {
+        overlay.classList.remove("show");
+        if (audioUnlocked) startMusic();
+        document.getElementById("restartBtn").focus();
+        announce("已關閉勝利視窗。可以按「重新開始」再玩一局。");
+      }
+      document.getElementById("closeWinBtn").addEventListener("click", closeWin);
+      overlay.addEventListener("click", function (e) {
+        if (e.target === overlay) closeWin();
+      });
+      overlay.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") { e.preventDefault(); closeWin(); return; }
+        if (e.key !== "Tab") return;
+        // 焦點鎖定在對話框內
+        var btns = Array.prototype.filter.call(
+          overlay.querySelectorAll("button"),
+          function (b) { return b.style.display !== "none" && !b.disabled; }
+        );
+        if (!btns.length) return;
+        var first = btns[0], last = btns[btns.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      });
+      document.getElementById("skipLink").addEventListener("click", function (e) {
+        e.preventDefault();
+        focusCard(0);
+        announce("已跳到翻牌區，" + (deck[0] ? posLabel(deck[0]) + "。" : "") + "用方向鍵移動，Enter 翻牌。");
+      });
+
+      function setDiff(next, introMsg) {
+        diff = next;
+        document.querySelectorAll("#diffSeg button").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", btn.dataset.diff === diff ? "true" : "false");
+        });
+        newGame(introMsg || ("已切換到" + DIFFS[diff].label + "難度。"));
+      }
+      document.querySelectorAll("#diffSeg button").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          if (btn.dataset.diff !== diff) setDiff(btn.dataset.diff);
+        });
+      });
+      document.querySelectorAll("#themeSeg button").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          if (btn.dataset.theme === theme) return;
+          theme = btn.dataset.theme;
+          document.querySelectorAll("#themeSeg button").forEach(function (b) {
+            b.setAttribute("aria-pressed", b.dataset.theme === theme ? "true" : "false");
+          });
+          newGame("牌面主題換成「" + THEME_LABELS[theme] + "」。");
+        });
+      });
+
+      var musicBtn = document.getElementById("musicBtn");
+      musicBtn.addEventListener("click", function () {
+        musicOn = !musicOn;
+        musicBtn.textContent = musicOn ? "背景音樂：開" : "背景音樂：關";
+        musicBtn.setAttribute("aria-pressed", musicOn ? "true" : "false");
+        updateMusicLine();
+        if (musicOn) {
+          audioUnlocked = true;
+          startMusic();
+          announce("背景音樂已開啟，正在播放" + DIFFS[diff].label + "難度的《" + SONGS[diff].title + "》。");
+        } else {
+          stopMusic();
+          announce("背景音樂已關閉。");
+        }
+      });
+      var soundBtn = document.getElementById("soundBtn");
+      soundBtn.addEventListener("click", function () {
+        soundOn = !soundOn;
+        soundBtn.textContent = soundOn ? "音效：開" : "音效：關";
+        soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+        if (soundOn) sndFlip();
+        announce(soundOn ? "音效已開啟。" : "音效已關閉。");
+      });
+      var voiceBtn = document.getElementById("voiceBtn");
+      voiceBtn.addEventListener("click", function () {
+        voiceOn = !voiceOn;
+        voiceBtn.textContent = voiceOn ? "語音播報：開" : "語音播報：關";
+        voiceBtn.setAttribute("aria-pressed", voiceOn ? "true" : "false");
+        if (voiceOn) {
+          announce("語音播報已開啟。之後翻牌、配對和分數都會用語音唸給你聽，播報時音樂會自動變小聲。");
+          if (previewing) {
+            later(function () {
+              if (!previewing) return;
+              var need = readLayout("牌面位置如下，");
+              schedulePreviewEnd(need + 1200);
+            }, 400);
+          }
+        } else {
+          stopSpeak();
+          announce("語音播報已關閉。", { speak: false });
+        }
+      });
+      var largeBtn = document.getElementById("largeBtn");
+      largeBtn.addEventListener("click", function () {
+        var on = document.body.classList.toggle("large");
+        largeBtn.textContent = on ? "大字體：開" : "大字體：關";
+        largeBtn.setAttribute("aria-pressed", on ? "true" : "false");
+        announce(on ? "大字體已開啟。" : "大字體已關閉。");
+      });
+      var contrastBtn = document.getElementById("contrastBtn");
+      contrastBtn.addEventListener("click", function () {
+        var on = document.body.classList.toggle("contrast");
+        contrastBtn.textContent = on ? "高對比：開" : "高對比：關";
+        contrastBtn.setAttribute("aria-pressed", on ? "true" : "false");
+        announce(on ? "高對比已開啟，雪花與閃爍燈效已停用。" : "高對比已關閉。");
+      });
+      volRange.addEventListener("input", function () {
+        applyMusicVolume();
+      });
+      volRange.addEventListener("change", function () {
+        announce("背景音樂音量 " + volRange.value + "%。", { silentStatus: true });
+      });
+
+      /* 第一次互動後才開始播放音樂（瀏覽器自動播放限制，也避免干擾螢幕報讀） */
+      function unlockAudio(e) {
+        if (audioUnlocked) return;
+        if (e.target && e.target.closest && e.target.closest("#musicBtn")) return;
+        audioUnlocked = true;
+        if (musicOn) startMusic();
+      }
+      document.addEventListener("pointerdown", unlockAudio);
+      document.addEventListener("keydown", unlockAudio);
+      document.addEventListener("visibilitychange", function () {
+        if (!audioCtx) return;
+        if (document.hidden) audioCtx.suspend();
+        else if (audioUnlocked) audioCtx.resume();
+      });
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = function () { pickVoice(); };
+      }
+
+      newGame();
+    </script>
+  </body>
+</html>
