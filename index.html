@@ -625,6 +625,87 @@
         .card.matched .card-inner, .card.shake .card-inner, .win-card, .bulb { animation: none; }
         .card:not(.flipped):not(.matched):hover .card-inner { transform: none; }
       }
+
+      /* ===== 一屏遊玩版面：設定與遊玩分開 ===== */
+      #playBar { display: none; }
+      body:not(.playing) .play-only { display: none !important; }
+      .start-row { display: grid; gap: 10px; margin-top: 14px; }
+      .start-btn { font-size: 20px; min-height: 60px; width: 100%; }
+      .download-btn { width: 100%; }
+      #closeSettingsBtn { display: none; width: 100%; margin-bottom: 12px; position: sticky; top: 0; z-index: 2; }
+      body.playing.settings-open #closeSettingsBtn { display: block; }
+      body.playing.settings-open .start-row { display: none; }
+      body.playing { height: 100dvh; overflow: hidden; padding-bottom: 0; }
+      body.playing .wrap {
+        height: 100dvh; max-width: 780px;
+        display: flex; flex-direction: column;
+        padding: 8px 12px calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      body.playing #setupPanel { display: none; }
+      body.playing.settings-open::before {
+        content: ""; position: fixed; inset: 0; z-index: 39;
+        background: var(--overlay);
+      }
+      body.playing.settings-open #setupPanel {
+        display: block; position: fixed; z-index: 40;
+        top: max(10px, env(safe-area-inset-top, 0px)); left: 10px; right: 10px;
+        bottom: calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        max-width: 640px; margin: 0 auto; overflow-y: auto; overscroll-behavior: contain;
+        background: var(--bg); border: 2px solid var(--chip-border);
+        border-radius: 22px; padding: 16px 16px 22px;
+        box-shadow: 0 24px 60px rgba(0,0,0,.4);
+      }
+      body.playing #playBar {
+        display: flex; align-items: stretch; gap: 8px; flex: none;
+      }
+      body.playing .stats { flex: 1; margin: 0; gap: 6px; min-width: 0; }
+      body.playing .stat { padding: 4px 2px 3px; border-radius: 12px; }
+      body.playing .stat .num { font-size: 19px; }
+      body.playing .stat .lbl { font-size: 11px; }
+      body.large.playing .stat .num { font-size: 23px; }
+      body.large.playing .stat .lbl { font-size: 13px; }
+      .icon-btns { display: flex; gap: 6px; flex: none; }
+      .icon-btn {
+        width: 46px; min-height: 46px; border-radius: 12px; cursor: pointer;
+        border: 1.5px solid var(--chip-border); background: var(--chip);
+        color: var(--ink); font-size: 20px; line-height: 1; padding: 0;
+        display: flex; align-items: center; justify-content: center;
+      }
+      body.playing .board-zone {
+        flex: 1 1 auto; min-height: 0; margin-top: 8px; padding: 10px;
+        display: flex; align-items: center; justify-content: center;
+      }
+      body.playing .board { width: 100%; max-width: 100%; }
+      body.playing .card { min-height: 0; }
+      .face.front .emoji { font-size: min(54px, calc(var(--cardW, 84px) * .56)); }
+      .face.front .name { font-size: clamp(10px, calc(var(--cardW, 84px) * .17), 15px); }
+      body.large .face.front .emoji { font-size: min(66px, calc(var(--cardW, 84px) * .64)); }
+      body.large .face.front .name { font-size: clamp(12px, calc(var(--cardW, 84px) * .2), 18px); }
+      body.playing .status {
+        flex: none; min-height: 42px; margin: 6px 2px 2px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 15.5px; line-height: 1.35;
+      }
+      body.large.playing .status { font-size: 18.5px; min-height: 50px; }
+      body.playing .layout-text {
+        position: fixed; left: 10px; right: 10px; z-index: 15;
+        bottom: calc(118px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        max-width: 620px; margin: 0 auto; max-height: 34dvh; overflow-y: auto;
+        box-shadow: 0 16px 40px rgba(0,0,0,.35);
+      }
+      body.playing .actions { flex: none; flex-wrap: nowrap; gap: 8px; margin-top: 4px; }
+      body.playing .actions .btn {
+        flex: 1 1 auto; min-width: 0; padding: 10px 6px; min-height: 48px;
+        font-size: clamp(13px, 3.9vw, 16px); white-space: nowrap;
+      }
+      body.large.playing .actions .btn { font-size: clamp(15px, 4.4vw, 19px); min-height: 54px; }
+      body.playing #readBtn[disabled] { display: none; }
+      body.playing.previewing #peekBtn { display: none; }
+      @media (max-width: 420px) {
+        body.playing .wrap { padding-left: 8px; padding-right: 8px; }
+        body.playing .board-zone { padding: 8px; }
+        .icon-btn { width: 42px; }
+      }
     </style>
   </head>
   <body>
@@ -635,6 +716,8 @@
     <div class="sr-only" id="announcerAssertive" role="alert" aria-live="assertive" aria-atomic="true"></div>
 
     <main class="wrap">
+      <div id="setupPanel">
+      <button class="btn primary" id="closeSettingsBtn" type="button">✔ 回到牌局</button>
       <div class="lights" id="lights" aria-hidden="true"></div>
 
       <div class="intro">
@@ -683,29 +766,42 @@
         </div>
       </div>
 
+      <p class="best" id="bestLine"></p>
+      <div class="start-row">
+        <button class="btn primary start-btn" id="startBtn" type="button">🎄 開始遊戲</button>
+        <button class="btn ghost download-btn" id="downloadBtn" type="button">⬇ 下載單一 HTML 檔（覆蓋上傳 GitHub 用）</button>
+      </div>
+      </div><!-- /setupPanel -->
+
       <p class="sr-only" id="statsSr"></p>
+      <div id="playBar" class="play-only">
       <div class="stats" aria-hidden="true">
         <div class="stat"><div class="num" id="statPairs">0/8</div><div class="lbl">已配對</div></div>
         <div class="stat"><div class="num" id="statMoves">0</div><div class="lbl">步數</div></div>
         <div class="stat"><div class="num" id="statTime">0:00</div><div class="lbl">時間</div></div>
         <div class="stat"><div class="num" id="statScore">0</div><div class="lbl">分數</div></div>
       </div>
+      <div class="icon-btns">
+        <button class="icon-btn" id="soundToggleBtn" type="button" aria-label="背景音樂開關" aria-pressed="true">🔊</button>
+        <button class="icon-btn" id="settingsBtn" type="button" aria-label="開啟設定">⚙️</button>
+        <button class="icon-btn" id="restartIconBtn" type="button" aria-label="重新開始">↻</button>
+      </div>
+      </div><!-- /playBar -->
 
-      <div class="board-zone">
+      <div class="board-zone play-only">
         <p class="sr-only" id="boardHelp">翻牌區：用方向鍵移動，按 Enter 或空白鍵翻牌。每張牌會報讀它的列、行與狀態。</p>
         <div class="board" id="board" role="group" aria-label="翻牌區" aria-describedby="boardHelp"></div>
       </div>
 
-      <p class="status" id="status" tabindex="-1"></p>
+      <p class="status play-only" id="status" tabindex="-1"></p>
       <p class="layout-text" id="layoutText" hidden></p>
 
-      <div class="actions">
+      <div class="actions play-only">
         <button class="btn primary" id="restartBtn" type="button">重新開始</button>
         <button class="btn ghost" id="readBtn" type="button">朗讀牌面位置</button>
         <button class="btn ghost" id="skipBtn" type="button" hidden>記好了，開始</button>
         <button class="btn ghost" id="peekBtn" type="button">再看／聽一次牌面</button>
       </div>
-      <p class="best" id="bestLine"></p>
     </main>
 
     <div class="overlay" id="overlay">
@@ -1225,7 +1321,7 @@
 
       function applyCols() {
         var d = DIFFS[diff];
-        currentCols = window.innerWidth >= 640 ? d.colsWide : d.colsMobile;
+        currentCols = (window.innerWidth >= 640 && window.innerWidth > window.innerHeight) ? d.colsWide : d.colsMobile;
         boardEl.style.setProperty("--cols", currentCols);
         refreshAllLabels();
       }
@@ -1264,13 +1360,16 @@
       }
 
       /* ============ 開局與預覽 ============ */
+      var previewEndsAt = 0;
       function schedulePreviewEnd(ms) {
         if (previewTimeout) clearTimeout(previewTimeout);
+        previewEndsAt = Date.now() + ms;
         previewTimeout = setTimeout(endPreview, ms);
       }
       function endPreview() {
         if (!previewing) return;
         previewing = false;
+        document.body.classList.remove("previewing");
         if (previewTimeout) { clearTimeout(previewTimeout); previewTimeout = null; }
         deck.forEach(function (card) {
           if (!card.matched) card.el.classList.remove("flipped");
@@ -1281,7 +1380,7 @@
         readBtn.disabled = true;
         skipBtn.hidden = true;
         peekBtn.disabled = peekUsed;
-        announce("預覽結束，開始遊戲！用方向鍵移動，按 Enter 翻開第一張牌。");
+        announce(isTouch() ? "預覽結束，開始遊戲！點兩張相同的牌。" : "預覽結束，開始遊戲！用方向鍵移動，按 Enter 翻開第一張牌。");
       }
       function newGame(introMsg) {
         clearTimers();
@@ -1304,6 +1403,7 @@
         elapsed = 0; started = false; over = false; peekUsed = false;
         lock = true;
         previewing = true;
+        document.body.classList.add("previewing");
         peekBtn.disabled = true;
         peekBtn.textContent = "再看／聽一次牌面";
         readBtn.disabled = false;
@@ -1337,6 +1437,7 @@
           refreshCardLabel(card);
         });
 
+        requestAnimationFrame(fitBoard);
         var msg = (introMsg ? introMsg + " " : "") +
           DIFFS[diff].label + "難度，共 " + d.pairs + " 對，背景音樂《" + SONGS[diff].title + "》。" +
           "現在預覽牌面，可按「朗讀牌面位置」用聽的記位置。";
@@ -1584,11 +1685,12 @@
         document.querySelectorAll("#diffSeg button").forEach(function (btn) {
           btn.setAttribute("aria-pressed", btn.dataset.diff === diff ? "true" : "false");
         });
-        newGame(introMsg || ("已切換到" + DIFFS[diff].label + "難度。"));
+        if (document.body.classList.contains("playing")) newGame(introMsg || ("已切換到" + DIFFS[diff].label + "難度。"));
+        else { updateStats(); updateMusicLine(); announce("已選" + DIFFS[diff].label + "難度，共 " + DIFFS[diff].pairs + " 對，背景音樂《" + SONGS[diff].title + "》。按「開始遊戲」開始。", { silentStatus: true }); }
       }
       document.querySelectorAll("#diffSeg button").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          if (btn.dataset.diff !== diff) setDiff(btn.dataset.diff);
+          if (btn.dataset.diff !== diff) { closeSettings(); setDiff(btn.dataset.diff); }
         });
       });
       document.querySelectorAll("#themeSeg button").forEach(function (btn) {
@@ -1598,7 +1700,9 @@
           document.querySelectorAll("#themeSeg button").forEach(function (b) {
             b.setAttribute("aria-pressed", b.dataset.theme === theme ? "true" : "false");
           });
-          newGame("牌面主題換成「" + THEME_LABELS[theme] + "」。");
+          closeSettings();
+          if (document.body.classList.contains("playing")) newGame("牌面主題換成「" + THEME_LABELS[theme] + "」。");
+          else announce("牌面主題已選「" + THEME_LABELS[theme] + "」。按「開始遊戲」開始。", { silentStatus: true });
         });
       });
 
@@ -1650,6 +1754,7 @@
         largeBtn.textContent = on ? "大字體：開" : "大字體：關";
         largeBtn.setAttribute("aria-pressed", on ? "true" : "false");
         announce(on ? "大字體已開啟。" : "大字體已關閉。");
+        requestAnimationFrame(fitBoard);
       });
       var contrastBtn = document.getElementById("contrastBtn");
       contrastBtn.addEventListener("click", function () {
@@ -1684,7 +1789,99 @@
         window.speechSynthesis.onvoiceschanged = function () { pickVoice(); };
       }
 
-      newGame();
+      /* ============ 一屏遊玩：開始／設定分開 + 牌陣自動縮放 ============ */
+      function isTouch() {
+        return window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 640;
+      }
+      function fitBoard() {
+        if (!document.body.classList.contains("playing")) return;
+        var zone = boardEl.parentElement;
+        var cs = getComputedStyle(zone);
+        var availW = zone.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        var availH = zone.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        if (availW <= 0 || availH <= 0) return;
+        var cols = currentCols;
+        var total = deck.length || DIFFS[diff].pairs * 2;
+        var rows = Math.ceil(total / cols);
+        var gap = parseFloat(getComputedStyle(boardEl).gap) || 8;
+        // 卡片寬同時受寬度與剩餘高度限制（卡片比例 3:4），整副牌一屏看完
+        var byWidth = (availW - (cols - 1) * gap) / cols;
+        var byHeight = ((availH - (rows - 1) * gap) / rows) * 3 / 4;
+        var cardW = Math.max(30, Math.min(byWidth, byHeight));
+        boardEl.style.width = (cardW * cols + (cols - 1) * gap) + "px";
+        boardEl.style.setProperty("--cardW", cardW + "px");
+      }
+      window.addEventListener("resize", function () { applyCols(); fitBoard(); });
+      window.addEventListener("orientationchange", function () {
+        setTimeout(function () { applyCols(); fitBoard(); }, 120);
+      });
+
+      var previewRemain = 0;
+      function openSettings() {
+        if (previewing) { // 開設定時暫停預覽倒數，關閉後繼續
+          previewRemain = Math.max(800, previewEndsAt - Date.now());
+          if (previewTimeout) { clearTimeout(previewTimeout); previewTimeout = null; }
+        }
+        document.body.classList.add("settings-open");
+        document.getElementById("closeSettingsBtn").focus();
+      }
+      function closeSettings() {
+        if (!document.body.classList.contains("settings-open")) return;
+        document.body.classList.remove("settings-open");
+        if (previewing && previewRemain > 0) schedulePreviewEnd(previewRemain);
+        previewRemain = 0;
+        requestAnimationFrame(fitBoard);
+      }
+      document.getElementById("settingsBtn").addEventListener("click", openSettings);
+      document.getElementById("closeSettingsBtn").addEventListener("click", function () {
+        closeSettings();
+        document.getElementById("settingsBtn").focus();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && document.body.classList.contains("settings-open")) closeSettings();
+      });
+
+      var soundToggleBtn = document.getElementById("soundToggleBtn");
+      function syncSoundIcon() {
+        soundToggleBtn.textContent = musicOn ? "🔊" : "🔇";
+        soundToggleBtn.setAttribute("aria-pressed", musicOn ? "true" : "false");
+      }
+      soundToggleBtn.addEventListener("click", function () {
+        document.getElementById("musicBtn").click();
+        syncSoundIcon();
+      });
+      document.getElementById("musicBtn").addEventListener("click", syncSoundIcon);
+      document.getElementById("restartIconBtn").addEventListener("click", function () {
+        newGame("重新開始。");
+      });
+
+      document.getElementById("startBtn").addEventListener("click", function () {
+        document.body.classList.add("playing");
+        document.body.classList.remove("settings-open");
+        newGame();
+        requestAnimationFrame(fitBoard);
+      });
+      document.getElementById("downloadBtn").addEventListener("click", function () {
+        var clone = document.documentElement.cloneNode(true);
+        clone.querySelector("body").classList.remove("playing", "settings-open");
+        var blob = new Blob(["<!doctype html>\n" + clone.outerHTML], { type: "text/html;charset=utf-8" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "index.html";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+        announce("已下載單一 HTML 檔，把它覆蓋上傳到 GitHub 就完成了。", { silentStatus: true });
+      });
+
+      /* 初始畫面：先選設定，按「開始遊戲」才進入一屏遊玩 */
+      applyCols();
+      updateStats();
+      updateBestLine();
+      updateMusicLine();
+      readBtn.disabled = true;
+      peekBtn.disabled = true;
+      statusEl.textContent = "選好難度與主題，按「開始遊戲」！";
     </script>
   </body>
 </html>
